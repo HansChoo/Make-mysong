@@ -100,6 +100,7 @@ export async function registerRoutes(
           model: "V4",
           customMode: true,
           instrumental: false,
+          callBackUrl: `https://${req.headers.host || "localhost"}/api/suno-callback`,
         }),
       });
 
@@ -153,17 +154,26 @@ export async function registerRoutes(
 
           const taskStatus = statusData.data?.status;
 
-          if (taskStatus === "SUCCESS") {
-            const responseData = statusData.data?.response?.data;
-            if (responseData && Array.isArray(responseData) && responseData.length > 0) {
-              const results = responseData.map((item: any) => ({
-                url: item.audio_url || "",
-                title: item.title || songTitle,
-                id: item.id || "",
-                duration: item.duration || 0,
-              }));
-              console.log("SUNO generation complete:", results.length, "tracks");
-              return res.json({ results });
+          if (taskStatus === "SUCCESS" || taskStatus === "FIRST_SUCCESS") {
+            const sunoData = statusData.data?.response?.sunoData;
+            if (sunoData && Array.isArray(sunoData)) {
+              const validItems = sunoData.filter((item: any) => item.audioUrl);
+
+              if (validItems.length > 0) {
+                const results = validItems.map((item: any) => ({
+                  url: item.audioUrl || "",
+                  title: item.title || songTitle,
+                  id: item.id || "",
+                  duration: item.duration || 0,
+                  imageUrl: item.imageUrl || "",
+                }));
+                console.log("SUNO generation complete:", results.length, "tracks");
+                return res.json({ results });
+              }
+            }
+
+            if (taskStatus === "FIRST_SUCCESS") {
+              console.log("First track ready, waiting for all tracks...");
             }
           }
 
@@ -183,6 +193,12 @@ export async function registerRoutes(
       console.error("Music generation error:", error);
       res.status(500).json({ error: "음악 생성 중 오류가 발생했습니다." });
     }
+  });
+
+  // ── SUNO Callback (receives notifications, not used actively) ──
+  app.post("/api/suno-callback", async (req, res) => {
+    console.log("SUNO callback received:", JSON.stringify(req.body).slice(0, 500));
+    res.status(200).json({ received: true });
   });
 
   // ── Projects ────────────────────────────────────────────────────
