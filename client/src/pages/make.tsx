@@ -32,7 +32,7 @@ const timelines = ["1주 이내", "2주 이내", "1개월 이내", "2개월 이�
 type FlowStep = "choose" | "input" | "lyrics" | "music" | "done" | "direct-form" | "direct-done";
 
 const generationStages = [
-  { label: "SUNO AI에 곡 요청 중...", icon: Wand2 },
+  { label: "AI에 곡 요청 중...", icon: Wand2 },
   { label: "악기 편성과 멜로디 생성 중...", icon: Music },
   { label: "보컬 합성 중...", icon: Headphones },
   { label: "최종 믹싱 중...", icon: FileAudio },
@@ -108,7 +108,7 @@ export default function Make() {
     onError: () => {
       toast({
         title: "음악 생성 실패",
-        description: "SUNO API 연결을 확인해 주세요.",
+        description: "음악 생성 중 오류가 발생했습니다. 다시 시도해 주세요.",
         variant: "destructive",
       });
     },
