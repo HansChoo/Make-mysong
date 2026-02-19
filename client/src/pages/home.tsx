@@ -41,21 +41,69 @@ export default function Home() {
   usePageTitle("Make my Song - AI 음악 제작 플랫폼");
   return (
     <div className="flex flex-col">
-      <section className="relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-br from-primary/10 via-background to-purple-900/10 dark:from-primary/5 dark:via-background dark:to-purple-900/5" />
-        <div className="absolute inset-0 overflow-hidden">
-          <div className="absolute -top-40 -right-40 h-80 w-80 rounded-full bg-primary/5 blur-3xl" />
-          <div className="absolute -bottom-40 -left-40 h-80 w-80 rounded-full bg-purple-500/5 blur-3xl" />
+      <section className="relative overflow-hidden min-h-[600px] sm:min-h-[700px]">
+        <div className="absolute inset-0 bg-gradient-to-b from-background via-background to-background" />
+
+        <div className="absolute inset-0 overflow-hidden pointer-events-none">
+          <div className="absolute top-1/4 left-1/4 w-[500px] h-[500px] rounded-full bg-primary/8 hero-glow" />
+          <div className="absolute bottom-1/4 right-1/4 w-[400px] h-[400px] rounded-full bg-violet-500/8 hero-glow" style={{ animationDelay: "2.5s" }} />
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[300px] h-[300px] rounded-full bg-purple-400/6 hero-glow" style={{ animationDelay: "1.2s" }} />
+
+          <svg className="absolute top-[15%] left-[8%] w-16 h-16 text-primary/15 hero-float hidden sm:block" style={{ animationDelay: "0.5s" }} viewBox="0 0 64 64" fill="none">
+            <circle cx="32" cy="32" r="30" stroke="currentColor" strokeWidth="1.5" className="hero-pulse-ring" />
+            <path d="M26 20v24l20-12z" fill="currentColor" opacity="0.6" />
+          </svg>
+
+          <svg className="absolute top-[20%] right-[10%] w-20 h-20 text-violet-400/12 hero-float-reverse hidden sm:block" viewBox="0 0 80 80" fill="none">
+            <path d="M40 8C40 8 52 20 52 40C52 60 40 72 40 72C40 72 28 60 28 40C28 20 40 8 40 8Z" stroke="currentColor" strokeWidth="1.5" />
+            <path d="M8 40C8 40 20 28 40 28C60 28 72 40 72 40C72 40 60 52 40 52C20 52 8 40 8 40Z" stroke="currentColor" strokeWidth="1.5" />
+          </svg>
+
+          <svg className="absolute bottom-[25%] left-[5%] w-14 h-14 text-purple-300/10 hero-float hidden sm:block" style={{ animationDelay: "1s" }} viewBox="0 0 56 56" fill="none">
+            <rect x="4" y="4" width="48" height="48" rx="12" stroke="currentColor" strokeWidth="1.5" />
+            <circle cx="28" cy="28" r="10" stroke="currentColor" strokeWidth="1.5" />
+          </svg>
+
+          <svg className="absolute bottom-[20%] right-[7%] w-12 h-12 text-primary/10 hero-float-reverse hidden sm:block" style={{ animationDelay: "2s" }} viewBox="0 0 48 48" fill="none">
+            <path d="M24 4L28 18H44L31 27L35 42L24 33L13 42L17 27L4 18H20L24 4Z" stroke="currentColor" strokeWidth="1.5" fill="currentColor" opacity="0.3" />
+          </svg>
+
+          <svg className="absolute top-[55%] left-[15%] w-10 h-10 text-violet-300/8 hero-float hidden lg:block" style={{ animationDelay: "3s" }} viewBox="0 0 40 40" fill="none">
+            <circle cx="20" cy="20" r="18" stroke="currentColor" strokeWidth="1" strokeDasharray="4 4" />
+          </svg>
+
+          <svg className="absolute top-[40%] right-[18%] w-8 h-8 text-purple-400/10 hero-float-reverse hidden lg:block" style={{ animationDelay: "1.5s" }} viewBox="0 0 32 32" fill="none">
+            <path d="M16 2L30 16L16 30L2 16Z" stroke="currentColor" strokeWidth="1.5" />
+          </svg>
+
+          <div className="absolute bottom-[30%] left-1/2 -translate-x-1/2 flex items-end gap-[3px] opacity-[0.08] hidden sm:flex">
+            {[0.6, 0.9, 0.5, 1, 0.7, 0.85, 0.55, 0.95, 0.65, 0.8, 0.5, 0.9, 0.7, 1, 0.6, 0.85, 0.75, 0.55, 0.9, 0.65].map((h, i) => (
+              <div
+                key={i}
+                className="w-[3px] rounded-full bg-primary hero-eq-bar"
+                style={{ height: `${h * 60}px`, animationDelay: `${i * 0.08}s` }}
+              />
+            ))}
+          </div>
+
+          <svg className="absolute bottom-0 left-0 w-[200%] h-20 text-primary/[0.04] hero-wave-drift" viewBox="0 0 1440 80" fill="none" preserveAspectRatio="none">
+            <path d="M0 40C240 10 480 70 720 40C960 10 1200 70 1440 40V80H0Z" fill="currentColor" />
+          </svg>
+          <svg className="absolute bottom-0 left-0 w-[200%] h-16 text-violet-400/[0.03] hero-wave-drift" style={{ animationDelay: "-4s", animationDuration: "16s" }} viewBox="0 0 1440 64" fill="none" preserveAspectRatio="none">
+            <path d="M0 32C200 52 400 12 720 32C1040 52 1240 12 1440 32V64H0Z" fill="currentColor" />
+          </svg>
         </div>
 
-        <div className="relative mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-28 lg:py-36">
-          <div className="mx-auto max-w-3xl text-center animate-in fade-in slide-in-from-bottom-4 duration-700">
-            <Badge variant="secondary" className="mb-6">
-              <Music className="mr-1.5 h-3 w-3" />
-              AI Music Platform
-            </Badge>
+        <div className="relative mx-auto max-w-7xl px-4 py-24 sm:px-6 sm:py-32 lg:py-40">
+          <div className="mx-auto max-w-3xl text-center">
+            <div className="animate-in fade-in duration-500">
+              <Badge variant="secondary" className="mb-6">
+                <Music className="mr-1.5 h-3 w-3" />
+                AI Music Production
+              </Badge>
+            </div>
 
-            <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl">
+            <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl animate-in fade-in slide-in-from-bottom-4 duration-700" style={{ animationDelay: "150ms" }}>
               당신의 이야기를
               <br />
               <span className="bg-gradient-to-r from-primary via-purple-400 to-violet-400 bg-clip-text text-transparent">
@@ -63,12 +111,12 @@ export default function Home() {
               </span>
             </h1>
 
-            <p className="mx-auto mt-6 max-w-2xl text-lg text-muted-foreground">
+            <p className="mx-auto mt-6 max-w-2xl text-lg text-muted-foreground animate-in fade-in slide-in-from-bottom-4 duration-700" style={{ animationDelay: "300ms" }}>
               AI 기술과 전문 작곡가의 협업으로, 누구나 쉽게 나만의 곡을 만들고
               발매할 수 있는 음악 제작 플랫폼입니다.
             </p>
 
-            <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
+            <div className="mt-10 flex flex-wrap items-center justify-center gap-4 animate-in fade-in slide-in-from-bottom-4 duration-700" style={{ animationDelay: "450ms" }}>
               <Button
                 size="lg"
                 data-testid="button-hero-make"
@@ -78,6 +126,17 @@ export default function Home() {
               >
                 <Sparkles className="mr-2 h-4 w-4" />
                 곡 만들기
+              </Button>
+              <Button
+                variant="outline"
+                size="lg"
+                data-testid="button-hero-pick"
+                asChild
+              >
+                <Link href="/pick">
+                  마켓 둘러보기
+                  <ArrowRight className="ml-2 h-4 w-4" />
+                </Link>
               </Button>
             </div>
           </div>
