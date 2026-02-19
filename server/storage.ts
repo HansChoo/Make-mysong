@@ -1,12 +1,14 @@
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, and, gte } from "drizzle-orm";
 import { db } from "./db";
 import {
-  users, projects, songs, chatMessages, wishlist,
+  users, projects, songs, chatMessages, wishlist, credits, creditTransactions,
   type User, type InsertUser,
   type Project, type InsertProject,
   type Song, type InsertSong,
   type ChatMessage, type InsertChatMessage,
   type InsertWishlist, type Wishlist,
+  type Credits, type InsertCredits,
+  type CreditTransaction, type InsertCreditTransaction,
 } from "@shared/schema";
 
 export interface IStorage {
@@ -30,6 +32,14 @@ export interface IStorage {
 
   getChatMessages(projectId: number): Promise<ChatMessage[]>;
   createChatMessage(msg: InsertChatMessage): Promise<ChatMessage>;
+
+  getCredits(userId: string): Promise<Credits | undefined>;
+  getOrCreateCredits(userId: string): Promise<Credits>;
+  addCredits(userId: string, amount: number): Promise<Credits>;
+  deductCredit(userId: string): Promise<Credits>;
+  getTodayUsageCount(userId: string): Promise<number>;
+  createCreditTransaction(tx: InsertCreditTransaction): Promise<CreditTransaction>;
+  getCreditTransactions(userId: string): Promise<CreditTransaction[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -109,6 +119,70 @@ export class DatabaseStorage implements IStorage {
   async createChatMessage(msg: InsertChatMessage): Promise<ChatMessage> {
     const [created] = await db.insert(chatMessages).values(msg).returning();
     return created;
+  }
+
+  async getCredits(userId: string): Promise<Credits | undefined> {
+    const [row] = await db.select().from(credits).where(eq(credits.userId, userId));
+    return row;
+  }
+
+  async getOrCreateCredits(userId: string): Promise<Credits> {
+    let row = await this.getCredits(userId);
+    if (!row) {
+      const [created] = await db.insert(credits).values({ userId, balance: 0 }).returning();
+      row = created;
+    }
+    return row;
+  }
+
+  async addCredits(userId: string, amount: number): Promise<Credits> {
+    const current = await this.getOrCreateCredits(userId);
+    const [updated] = await db
+      .update(credits)
+      .set({ balance: current.balance + amount })
+      .where(eq(credits.userId, userId))
+      .returning();
+    return updated;
+  }
+
+  async deductCredit(userId: string): Promise<Credits> {
+    const current = await this.getOrCreateCredits(userId);
+    if (current.balance <= 0) throw new Error("Insufficient credits");
+    const [updated] = await db
+      .update(credits)
+      .set({ balance: current.balance - 1 })
+      .where(eq(credits.userId, userId))
+      .returning();
+    return updated;
+  }
+
+  async getTodayUsageCount(userId: string): Promise<number> {
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+    const rows = await db
+      .select()
+      .from(creditTransactions)
+      .where(
+        and(
+          eq(creditTransactions.userId, userId),
+          eq(creditTransactions.type, "usage"),
+          gte(creditTransactions.createdAt, todayStart)
+        )
+      );
+    return rows.length;
+  }
+
+  async createCreditTransaction(tx: InsertCreditTransaction): Promise<CreditTransaction> {
+    const [created] = await db.insert(creditTransactions).values(tx).returning();
+    return created;
+  }
+
+  async getCreditTransactions(userId: string): Promise<CreditTransaction[]> {
+    return db
+      .select()
+      .from(creditTransactions)
+      .where(eq(creditTransactions.userId, userId))
+      .orderBy(desc(creditTransactions.createdAt));
   }
 }
 

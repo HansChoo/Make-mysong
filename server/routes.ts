@@ -297,6 +297,92 @@ export async function registerRoutes(
     res.status(201).json(msg);
   });
 
+  // ── Credits ───────────────────────────────────────────────────
+  const FREE_DAILY_LIMIT = 2;
+
+  app.get("/api/credits/:userId", async (req, res) => {
+    const { userId } = req.params;
+    const creditData = await storage.getOrCreateCredits(userId);
+    const todayUsage = await storage.getTodayUsageCount(userId);
+    const freeRemaining = Math.max(0, FREE_DAILY_LIMIT - todayUsage);
+    res.json({ balance: creditData.balance, todayUsage, freeRemaining });
+  });
+
+  app.post("/api/credits/check", async (req, res) => {
+    const { userId } = req.body;
+    if (!userId) return res.status(400).json({ error: "userId required" });
+    const todayUsage = await storage.getTodayUsageCount(userId);
+    const freeRemaining = Math.max(0, FREE_DAILY_LIMIT - todayUsage);
+    const creditData = await storage.getOrCreateCredits(userId);
+    const canGenerate = freeRemaining > 0 || creditData.balance > 0;
+    const usesFree = freeRemaining > 0;
+    res.json({ canGenerate, usesFree, freeRemaining, balance: creditData.balance });
+  });
+
+  app.post("/api/credits/use", async (req, res) => {
+    const { userId } = req.body;
+    if (!userId) return res.status(400).json({ error: "userId required" });
+    const todayUsage = await storage.getTodayUsageCount(userId);
+    const freeRemaining = Math.max(0, FREE_DAILY_LIMIT - todayUsage);
+    if (freeRemaining > 0) {
+      await storage.createCreditTransaction({
+        userId,
+        type: "usage",
+        amount: 0,
+        description: `무료 AI 생성 (${todayUsage + 1}/${FREE_DAILY_LIMIT})`,
+      });
+      const creditData = await storage.getOrCreateCredits(userId);
+      return res.json({ success: true, usedFree: true, balance: creditData.balance });
+    }
+    const creditData = await storage.getOrCreateCredits(userId);
+    if (creditData.balance <= 0) {
+      return res.status(402).json({ error: "크레딧이 부족합니다. 크레딧을 충전해 주세요." });
+    }
+    await storage.deductCredit(userId);
+    await storage.createCreditTransaction({
+      userId,
+      type: "usage",
+      amount: -1,
+      description: "AI 곡 생성 (크레딧 사용)",
+    });
+    const updated = await storage.getOrCreateCredits(userId);
+    return res.json({ success: true, usedFree: false, balance: updated.balance });
+  });
+
+  app.post("/api/credits/purchase", async (req, res) => {
+    const { userId, packageId } = req.body;
+    if (!userId || !packageId) return res.status(400).json({ error: "userId and packageId required" });
+
+    const packages: Record<string, { credits: number; price: string; label: string }> = {
+      basic: { credits: 5, price: "5,000원", label: "기본 패키지" },
+      standard: { credits: 12, price: "10,000원", label: "스탠다드 패키지" },
+      premium: { credits: 30, price: "20,000원", label: "프리미엄 패키지" },
+    };
+
+    const pkg = packages[packageId];
+    if (!pkg) return res.status(400).json({ error: "Invalid package" });
+
+    const updated = await storage.addCredits(userId, pkg.credits);
+    await storage.createCreditTransaction({
+      userId,
+      type: "purchase",
+      amount: pkg.credits,
+      description: `${pkg.label} 구매 (${pkg.price}) - ${pkg.credits} 크레딧`,
+    });
+
+    return res.json({
+      success: true,
+      balance: updated.balance,
+      purchased: pkg.credits,
+      label: pkg.label,
+    });
+  });
+
+  app.get("/api/credits/history/:userId", async (req, res) => {
+    const transactions = await storage.getCreditTransactions(req.params.userId);
+    res.json(transactions);
+  });
+
   app.patch("/api/projects/:id/chat-status", async (req, res) => {
     const { chatStatus } = req.body;
     if (!chatStatus || !["open", "closed"].includes(chatStatus)) {

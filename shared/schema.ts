@@ -79,6 +79,32 @@ export const insertChatMessageSchema = createInsertSchema(chatMessages).omit({
 export type InsertChatMessage = z.infer<typeof insertChatMessageSchema>;
 export type ChatMessage = typeof chatMessages.$inferSelect;
 
+export const credits = pgTable("credits", {
+  id: serial("id").primaryKey(),
+  userId: text("user_id").notNull().unique(),
+  balance: integer("balance").notNull().default(0),
+});
+
+export const insertCreditsSchema = createInsertSchema(credits).omit({ id: true });
+export type InsertCredits = z.infer<typeof insertCreditsSchema>;
+export type Credits = typeof credits.$inferSelect;
+
+export const creditTransactions = pgTable("credit_transactions", {
+  id: serial("id").primaryKey(),
+  userId: text("user_id").notNull(),
+  type: text("type").notNull(),
+  amount: integer("amount").notNull(),
+  description: text("description"),
+  createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
+});
+
+export const insertCreditTransactionSchema = createInsertSchema(creditTransactions).omit({
+  id: true,
+  createdAt: true,
+});
+export type InsertCreditTransaction = z.infer<typeof insertCreditTransactionSchema>;
+export type CreditTransaction = typeof creditTransactions.$inferSelect;
+
 export const wishlist = pgTable("wishlist", {
   id: serial("id").primaryKey(),
   songId: integer("song_id").notNull(),

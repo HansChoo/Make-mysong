@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -10,12 +10,22 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Sparkles, RefreshCw, Music, ArrowRight, Loader2, Check, Pencil,
   Users, MessageCircle, Headphones, FileAudio, Wand2,
+  CreditCard, Coins, X as XIcon, Gift,
 } from "lucide-react";
 import { AudioPlayer } from "@/components/audio-player";
-import { useMutation } from "@tanstack/react-query";
-import { apiRequest } from "@/lib/queryClient";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation } from "wouter";
+
+function getDeviceId(): string {
+  let id = localStorage.getItem("mms_device_id");
+  if (!id) {
+    id = crypto.randomUUID();
+    localStorage.setItem("mms_device_id", id);
+  }
+  return id;
+}
 
 const genres = [
   "팝 발라드", "K-Pop", "R&B", "힙합", "록", "EDM", "어쿠스틱", "재즈", "클래식", "인디",
@@ -29,6 +39,12 @@ const suggestedKeywords = [
 const budgets = ["50만원 미만", "50~100만원", "100~200만원", "200~500만원", "500만원 이상", "상담 후 결정"];
 const timelines = ["1주 이내", "2주 이내", "1개월 이내", "2개월 이내", "여유있게"];
 
+const creditPackages = [
+  { id: "basic", credits: 5, price: "5,000원", label: "기본", perCredit: "1,000원/회" },
+  { id: "standard", credits: 12, price: "10,000원", label: "스탠다드", perCredit: "833원/회", popular: true },
+  { id: "premium", credits: 30, price: "20,000원", label: "프리미엄", perCredit: "667원/회" },
+];
+
 type FlowStep = "choose" | "input" | "lyrics" | "music" | "done" | "direct-form" | "direct-done";
 
 const generationStages = [
@@ -39,6 +55,7 @@ const generationStages = [
 ];
 
 export default function Make() {
+  const deviceId = getDeviceId();
   const [flow, setFlow] = useState<"ai" | "direct" | null>(null);
   const [genre, setGenre] = useState("");
   const [mood, setMood] = useState("");
@@ -51,6 +68,7 @@ export default function Make() {
   const [musicResults, setMusicResults] = useState<Array<{ url: string; title: string }>>([]);
   const [selectedMusic, setSelectedMusic] = useState(0);
   const [genStage, setGenStage] = useState(0);
+  const [showCreditModal, setShowCreditModal] = useState(false);
 
   const [directTitle, setDirectTitle] = useState("");
   const [directGenre, setDirectGenre] = useState("");
@@ -62,6 +80,50 @@ export default function Make() {
   const { toast } = useToast();
   const [, navigate] = useLocation();
   usePageTitle("Make my song | Make my Song");
+
+  const { data: creditInfo } = useQuery<{
+    balance: number;
+    todayUsage: number;
+    freeRemaining: number;
+  }>({
+    queryKey: ["/api/credits", deviceId],
+  });
+
+  const useCreditMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("POST", "/api/credits/use", { userId: deviceId });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/credits", deviceId] });
+    },
+  });
+
+  const purchaseMutation = useMutation({
+    mutationFn: async (packageId: string) => {
+      const res = await apiRequest("POST", "/api/credits/purchase", { userId: deviceId, packageId });
+      return res.json();
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/credits", deviceId] });
+      toast({
+        title: "결제 완료!",
+        description: `${data.label}이 충전되었습니다. (${data.purchased} 크레딧)`,
+      });
+      setShowCreditModal(false);
+    },
+  });
+
+  const handleAIGenerate = async () => {
+    const checkRes = await apiRequest("POST", "/api/credits/check", { userId: deviceId });
+    const checkData = await checkRes.json();
+    if (!checkData.canGenerate) {
+      setShowCreditModal(true);
+      return;
+    }
+    await useCreditMutation.mutateAsync();
+    lyricsGenMutation.mutate();
+  };
 
   const lyricsGenMutation = useMutation({
     mutationFn: async () => {
@@ -132,7 +194,7 @@ export default function Make() {
       });
       return res.json();
     },
-    onSuccess: (data) => {
+    onSuccess: () => {
       setStep("done");
       toast({ title: "프로젝트가 생성되었습니다!" });
     },
@@ -158,7 +220,7 @@ export default function Make() {
       });
       return res.json();
     },
-    onSuccess: (data) => {
+    onSuccess: () => {
       setStep("direct-done");
       toast({ title: "상담 신청이 완료되었습니다!" });
     },
@@ -191,6 +253,7 @@ export default function Make() {
   };
 
   const aiStepIndex = ["choose", "input", "lyrics", "music", "done"].indexOf(step);
+  const isGenerating = lyricsGenMutation.isPending || useCreditMutation.isPending;
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
@@ -222,7 +285,11 @@ export default function Make() {
                 키워드와 분위기를 입력하면 AI가 가사와 멜로디 초안을 생성합니다.
                 초안 확인 후 전문 프로듀서와 함께 완성할 수 있습니다.
               </p>
-              <div className="mt-4 flex items-center gap-1 text-sm font-medium text-primary">
+              <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
+                <Gift className="h-3 w-3 text-primary" />
+                하루 {2}회 무료 체험
+              </div>
+              <div className="mt-2 flex items-center gap-1 text-sm font-medium text-primary">
                 시작하기
                 <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
               </div>
@@ -253,6 +320,30 @@ export default function Make() {
 
       {flow === "ai" && step !== "choose" && step !== "direct-form" && step !== "direct-done" && (
         <>
+          <div className="mb-4 flex items-center justify-end gap-3 text-sm">
+            {creditInfo && (
+              <div className="flex items-center gap-3 flex-wrap">
+                <span className="flex items-center gap-1 text-muted-foreground">
+                  <Gift className="h-3.5 w-3.5 text-primary" />
+                  오늘 무료: <span className="font-bold text-foreground">{creditInfo.freeRemaining}회</span>
+                </span>
+                <span className="flex items-center gap-1 text-muted-foreground">
+                  <Coins className="h-3.5 w-3.5 text-amber-500" />
+                  크레딧: <span className="font-bold text-foreground">{creditInfo.balance}</span>
+                </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowCreditModal(true)}
+                  data-testid="button-buy-credits"
+                >
+                  <CreditCard className="mr-1.5 h-3.5 w-3.5" />
+                  충전
+                </Button>
+              </div>
+            )}
+          </div>
+
           <div className="mb-8 flex items-center justify-center gap-2">
             {[
               { key: "input", label: "키워드 입력" },
@@ -348,11 +439,11 @@ export default function Make() {
               <Button
                 className="flex-1"
                 size="lg"
-                disabled={!genre || !mood || !keywords.trim() || lyricsGenMutation.isPending}
-                onClick={() => lyricsGenMutation.mutate()}
+                disabled={!genre || !mood || !keywords.trim() || isGenerating}
+                onClick={handleAIGenerate}
                 data-testid="button-generate-lyrics"
               >
-                {lyricsGenMutation.isPending ? (
+                {isGenerating ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                     AI가 가사를 작성하고 있습니다...
@@ -361,6 +452,9 @@ export default function Make() {
                   <>
                     <Sparkles className="mr-2 h-4 w-4" />
                     AI 가사 생성하기
+                    {creditInfo && creditInfo.freeRemaining > 0 && (
+                      <Badge variant="secondary" className="ml-2 text-xs">무료</Badge>
+                    )}
                   </>
                 )}
               </Button>
@@ -724,6 +818,92 @@ export default function Make() {
                 마이페이지로 이동
               </Button>
             </div>
+          </Card>
+        </div>
+      )}
+
+      {showCreditModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <Card className="mx-4 w-full max-w-lg p-6 animate-in zoom-in-95 duration-200">
+            <div className="flex items-center justify-between gap-4 mb-4">
+              <div>
+                <h2 className="text-lg font-bold">크레딧 충전</h2>
+                <p className="text-sm text-muted-foreground">
+                  {creditInfo && creditInfo.freeRemaining <= 0
+                    ? "오늘 무료 생성 횟수를 모두 사용했습니다."
+                    : "AI 곡 생성에 필요한 크레딧을 충전하세요."}
+                </p>
+              </div>
+              <Button
+                size="icon"
+                variant="ghost"
+                onClick={() => setShowCreditModal(false)}
+                data-testid="button-close-credit-modal"
+              >
+                <XIcon className="h-4 w-4" />
+              </Button>
+            </div>
+
+            {creditInfo && (
+              <div className="mb-4 rounded-md border bg-muted/30 p-3 text-sm">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-muted-foreground">보유 크레딧</span>
+                  <span className="font-bold flex items-center gap-1">
+                    <Coins className="h-3.5 w-3.5 text-amber-500" />
+                    {creditInfo.balance}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2 mt-1">
+                  <span className="text-muted-foreground">오늘 남은 무료</span>
+                  <span className="font-bold">{creditInfo.freeRemaining}회</span>
+                </div>
+              </div>
+            )}
+
+            <div className="space-y-3">
+              {creditPackages.map((pkg) => (
+                <div
+                  key={pkg.id}
+                  className={`relative rounded-md border p-4 ${
+                    pkg.popular ? "border-primary bg-primary/5" : ""
+                  }`}
+                  data-testid={`card-package-${pkg.id}`}
+                >
+                  {pkg.popular && (
+                    <Badge variant="default" className="absolute -top-2.5 right-3 text-xs">
+                      인기
+                    </Badge>
+                  )}
+                  <div className="flex items-center justify-between gap-4">
+                    <div>
+                      <h3 className="font-bold">{pkg.label}</h3>
+                      <p className="text-sm text-muted-foreground">
+                        {pkg.credits}회 생성 가능 ({pkg.perCredit})
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <span className="font-bold text-lg">{pkg.price}</span>
+                      <Button
+                        size="sm"
+                        disabled={purchaseMutation.isPending}
+                        onClick={() => purchaseMutation.mutate(pkg.id)}
+                        data-testid={`button-purchase-${pkg.id}`}
+                      >
+                        {purchaseMutation.isPending ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          "결제"
+                        )}
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <p className="mt-4 text-xs text-muted-foreground text-center">
+              테스트 모드: 결제 버튼을 누르면 자동으로 충전됩니다
+            </p>
           </Card>
         </div>
       )}
