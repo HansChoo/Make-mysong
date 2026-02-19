@@ -16,7 +16,7 @@ export interface IStorage {
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
 
-  getProjects(): Promise<Project[]>;
+  getProjects(userId: string): Promise<Project[]>;
   getProject(id: number): Promise<Project | undefined>;
   createProject(project: InsertProject): Promise<Project>;
   updateProject(id: number, updates: Partial<InsertProject>): Promise<Project | undefined>;
@@ -25,10 +25,10 @@ export interface IStorage {
   getSong(id: number): Promise<Song | undefined>;
   createSong(song: InsertSong): Promise<Song>;
 
-  getWishlist(): Promise<Wishlist[]>;
-  getWishlistSongs(): Promise<Song[]>;
-  addToWishlist(songId: number): Promise<Wishlist>;
-  removeFromWishlist(songId: number): Promise<void>;
+  getWishlist(userId: string): Promise<Wishlist[]>;
+  getWishlistSongs(userId: string): Promise<Song[]>;
+  addToWishlist(userId: string, songId: number): Promise<Wishlist>;
+  removeFromWishlist(userId: string, songId: number): Promise<void>;
 
   getChatMessages(projectId: number): Promise<ChatMessage[]>;
   createChatMessage(msg: InsertChatMessage): Promise<ChatMessage>;
@@ -58,8 +58,8 @@ export class DatabaseStorage implements IStorage {
     return created;
   }
 
-  async getProjects(): Promise<Project[]> {
-    return db.select().from(projects).orderBy(desc(projects.createdAt));
+  async getProjects(userId: string): Promise<Project[]> {
+    return db.select().from(projects).where(eq(projects.userId, userId)).orderBy(desc(projects.createdAt));
   }
 
   async getProject(id: number): Promise<Project | undefined> {
@@ -91,25 +91,25 @@ export class DatabaseStorage implements IStorage {
     return created;
   }
 
-  async getWishlist(): Promise<Wishlist[]> {
-    return db.select().from(wishlist).orderBy(desc(wishlist.createdAt));
+  async getWishlist(userId: string): Promise<Wishlist[]> {
+    return db.select().from(wishlist).where(eq(wishlist.userId, userId)).orderBy(desc(wishlist.createdAt));
   }
 
-  async getWishlistSongs(): Promise<Song[]> {
-    const items = await db.select().from(wishlist);
+  async getWishlistSongs(userId: string): Promise<Song[]> {
+    const items = await db.select().from(wishlist).where(eq(wishlist.userId, userId));
     if (items.length === 0) return [];
     const songIds = items.map((w) => w.songId);
     const allSongs = await db.select().from(songs);
     return allSongs.filter((s) => songIds.includes(s.id));
   }
 
-  async addToWishlist(songId: number): Promise<Wishlist> {
-    const [item] = await db.insert(wishlist).values({ songId }).returning();
+  async addToWishlist(userId: string, songId: number): Promise<Wishlist> {
+    const [item] = await db.insert(wishlist).values({ userId, songId }).returning();
     return item;
   }
 
-  async removeFromWishlist(songId: number): Promise<void> {
-    await db.delete(wishlist).where(eq(wishlist.songId, songId));
+  async removeFromWishlist(userId: string, songId: number): Promise<void> {
+    await db.delete(wishlist).where(and(eq(wishlist.userId, userId), eq(wishlist.songId, songId)));
   }
 
   async getChatMessages(projectId: number): Promise<ChatMessage[]> {

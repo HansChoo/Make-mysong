@@ -12,12 +12,14 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation } from "wouter";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useAuth } from "@/hooks/use-auth";
 import type { Song } from "@shared/schema";
 
 const genreFilters = ["전체", "팝 발라드", "K-Pop", "R&B", "힙합", "록", "EDM", "어쿠스틱", "인디"];
 const moodFilters = ["전체", "슬픈", "밝은", "서정적인", "신나는", "따뜻한", "차분한", "로맨틱한", "몽환적인", "강렬한"];
 
 export default function Pick() {
+  const { userId } = useAuth();
   const [search, setSearch] = useState("");
   const [genreFilter, setGenreFilter] = useState("전체");
   const [moodFilter, setMoodFilter] = useState("전체");
@@ -30,7 +32,7 @@ export default function Pick() {
   });
 
   const { data: wishlistData = [] } = useQuery<Array<{ songId: number }>>({
-    queryKey: ["/api/wishlist"],
+    queryKey: ["/api/wishlist", `?userId=${userId}`],
   });
 
   const wishlistIds = new Set(wishlistData.map((w) => w.songId));
@@ -38,9 +40,9 @@ export default function Pick() {
   const wishlistMutation = useMutation({
     mutationFn: async (songId: number) => {
       if (wishlistIds.has(songId)) {
-        await apiRequest("DELETE", `/api/wishlist/${songId}`);
+        await apiRequest("DELETE", `/api/wishlist/${songId}?userId=${userId}`);
       } else {
-        await apiRequest("POST", "/api/wishlist", { songId });
+        await apiRequest("POST", "/api/wishlist", { userId, songId });
       }
     },
     onSuccess: () => {
@@ -53,6 +55,7 @@ export default function Pick() {
   const inquiryMutation = useMutation({
     mutationFn: async (song: Song) => {
       const res = await apiRequest("POST", "/api/projects", {
+        userId,
         title: `구매 문의: ${song.title}`,
         serviceType: "pick",
         genre: song.genre,

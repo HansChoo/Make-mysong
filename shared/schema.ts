@@ -19,6 +19,7 @@ export type User = typeof users.$inferSelect;
 
 export const projects = pgTable("projects", {
   id: serial("id").primaryKey(),
+  userId: text("user_id").notNull().default("anonymous"),
   title: text("title").notNull(),
   serviceType: text("service_type").notNull(),
   status: text("status").notNull().default("pending"),
@@ -107,6 +108,7 @@ export type CreditTransaction = typeof creditTransactions.$inferSelect;
 
 export const wishlist = pgTable("wishlist", {
   id: serial("id").primaryKey(),
+  userId: text("user_id").notNull().default("anonymous"),
   songId: integer("song_id").notNull(),
   createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),
 });

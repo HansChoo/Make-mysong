@@ -207,8 +207,10 @@ export async function registerRoutes(
   });
 
   // ── Projects ────────────────────────────────────────────────────
-  app.get("/api/projects", async (_req, res) => {
-    const all = await storage.getProjects();
+  app.get("/api/projects", async (req, res) => {
+    const userId = req.query.userId as string;
+    if (!userId) return res.status(400).json({ error: "userId required" });
+    const all = await storage.getProjects(userId);
     res.json(all);
   });
 
@@ -258,25 +260,31 @@ export async function registerRoutes(
   });
 
   // ── Wishlist ────────────────────────────────────────────────────
-  app.get("/api/wishlist", async (_req, res) => {
-    const all = await storage.getWishlist();
+  app.get("/api/wishlist", async (req, res) => {
+    const userId = req.query.userId as string;
+    if (!userId) return res.status(400).json({ error: "userId required" });
+    const all = await storage.getWishlist(userId);
     res.json(all);
   });
 
-  app.get("/api/wishlist/songs", async (_req, res) => {
-    const songs = await storage.getWishlistSongs();
+  app.get("/api/wishlist/songs", async (req, res) => {
+    const userId = req.query.userId as string;
+    if (!userId) return res.status(400).json({ error: "userId required" });
+    const songs = await storage.getWishlistSongs(userId);
     res.json(songs);
   });
 
   app.post("/api/wishlist", async (req, res) => {
-    const { songId } = req.body;
-    if (!songId) return res.status(400).json({ error: "songId required" });
-    const item = await storage.addToWishlist(songId);
+    const { userId, songId } = req.body;
+    if (!userId || !songId) return res.status(400).json({ error: "userId and songId required" });
+    const item = await storage.addToWishlist(userId, songId);
     res.status(201).json(item);
   });
 
   app.delete("/api/wishlist/:songId", async (req, res) => {
-    await storage.removeFromWishlist(Number(req.params.songId));
+    const userId = req.query.userId as string;
+    if (!userId) return res.status(400).json({ error: "userId required" });
+    await storage.removeFromWishlist(userId, Number(req.params.songId));
     res.status(204).send();
   });
 

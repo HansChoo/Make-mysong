@@ -14,6 +14,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useAuth } from "@/hooks/use-auth";
 import type { Project, Song, ChatMessage } from "@shared/schema";
 import { Link } from "wouter";
 
@@ -161,15 +162,16 @@ function ChatRoom({ project, onBack }: { project: Project; onBack: () => void })
 }
 
 export default function MyPage() {
+  const { userId } = useAuth();
   usePageTitle("마이페이지 | Make my Song");
   const [activeChat, setActiveChat] = useState<Project | null>(null);
 
   const { data: projects = [], isLoading: projectsLoading } = useQuery<Project[]>({
-    queryKey: ["/api/projects"],
+    queryKey: ["/api/projects", `?userId=${userId}`],
   });
 
   const { data: wishlistSongs = [], isLoading: wishlistLoading } = useQuery<Song[]>({
-    queryKey: ["/api/wishlist/songs"],
+    queryKey: ["/api/wishlist/songs", `?userId=${userId}`],
   });
 
   const openProjects = projects.filter((p) => p.chatStatus !== "closed");

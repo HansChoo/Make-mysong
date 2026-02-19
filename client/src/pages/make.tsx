@@ -173,6 +173,7 @@ export default function Make() {
       const lyrics = editingLyrics ? editedLyrics : generatedLyrics[selectedLyrics];
       const music = musicResults[selectedMusic];
       const res = await apiRequest("POST", "/api/projects", {
+        userId,
         title: music?.title || `${genre} - ${mood}`,
         serviceType: "ai",
         genre,
@@ -201,6 +202,7 @@ export default function Make() {
         directDescription && `상세 설명: ${directDescription}`,
       ].filter(Boolean).join("\n");
       const res = await apiRequest("POST", "/api/projects", {
+        userId,
         title: directTitle || "맞춤곡 제작 상담",
         serviceType: "custom",
         genre: directGenre,
