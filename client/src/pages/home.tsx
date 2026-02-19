@@ -103,10 +103,9 @@ export default function Home() {
               </Badge>
             </div>
 
-            <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl animate-in fade-in slide-in-from-bottom-4 duration-700" style={{ animationDelay: "150ms" }}>
-              누구나 만들고, 누구나 발매하는
-              <br />
-              <span className="bg-gradient-to-r from-primary via-purple-400 to-violet-400 bg-clip-text text-transparent">
+            <h1 className="text-3xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl animate-in fade-in slide-in-from-bottom-4 duration-700 leading-tight sm:leading-tight lg:leading-tight" style={{ animationDelay: "150ms" }}>
+              누구나 만들고, 누구나 발매하는{" "}
+              <span className="inline-block bg-gradient-to-r from-primary via-purple-400 to-violet-400 bg-clip-text text-transparent">
                 나만의 음악
               </span>
             </h1>
