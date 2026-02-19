@@ -3,7 +3,7 @@ import { usePageTitle } from "@/hooks/use-page-title";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Sparkles, ShoppingBag, ArrowRight, Music, Mic, Headphones } from "lucide-react";
+import { Sparkles, ShoppingBag, ArrowRight, Music, Mic, Headphones, ChevronDown } from "lucide-react";
 
 const services = [
   {
@@ -69,18 +69,16 @@ export default function Home() {
             </p>
 
             <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
-              <Link href="/make">
-                <Button size="lg" data-testid="button-hero-make">
-                  <Sparkles className="mr-2 h-4 w-4" />
-                  곡 만들기
-                </Button>
-              </Link>
-              <Link href="/pick">
-                <Button size="lg" variant="outline" data-testid="button-hero-pick">
-                  기성곡 둘러보기
-                  <ArrowRight className="ml-2 h-4 w-4" />
-                </Button>
-              </Link>
+              <Button
+                size="lg"
+                data-testid="button-hero-make"
+                onClick={() => {
+                  document.getElementById("services-section")?.scrollIntoView({ behavior: "smooth" });
+                }}
+              >
+                <Sparkles className="mr-2 h-4 w-4" />
+                곡 만들기
+              </Button>
             </div>
           </div>
         </div>
@@ -99,7 +97,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 sm:py-24">
+      <section id="services-section" className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 sm:py-24">
         <div className="mb-12 text-center">
           <h2 className="text-2xl font-bold sm:text-3xl">두 가지 방법으로 음악을 만나보세요</h2>
           <p className="mt-3 text-muted-foreground">
