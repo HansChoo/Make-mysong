@@ -84,10 +84,10 @@ export async function registerRoutes(
         return res.status(500).json({ error: "SUNO API not configured" });
       }
 
-      const tags = [genre, mood, keywords].filter(Boolean).join(", ");
-      const title = `${mood} ${genre}`;
+      const style = [genre, mood].filter(Boolean).join(", ");
+      const songTitle = `${mood || ""} ${genre || ""}`.trim().slice(0, 80) || "AI Generated Song";
 
-      const generateResponse = await fetch(`${sunoBaseUrl}/api/generate`, {
+      const generateResponse = await fetch(`${sunoBaseUrl}/api/v1/generate`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -95,85 +95,93 @@ export async function registerRoutes(
         },
         body: JSON.stringify({
           prompt: lyrics,
-          tags: tags,
-          title: title,
-          mv: "chirp-v4",
-          custom_mode: true,
+          style: style,
+          title: songTitle,
+          model: "V4",
+          customMode: true,
+          instrumental: false,
         }),
       });
 
       if (!generateResponse.ok) {
         const errText = await generateResponse.text();
-        console.error("SUNO generate error:", errText);
-        return res.status(500).json({ error: "Failed to generate music" });
+        console.error("SUNO generate error:", generateResponse.status, errText);
+        return res.status(500).json({ error: "음악 생성에 실패했습니다. SUNO API를 확인해 주세요." });
       }
 
       const generateData = await generateResponse.json();
+      console.log("SUNO generate response:", JSON.stringify(generateData));
 
-      if (generateData.data && Array.isArray(generateData.data)) {
-        const results = generateData.data.map((item: any) => ({
-          url: item.audio_url || item.song_url || "",
-          title: item.title || title,
-          id: item.id || item.song_id || "",
-        }));
-        return res.json({ results });
+      if (generateData.code !== 200) {
+        console.error("SUNO API error:", generateData.msg);
+        return res.status(500).json({ error: generateData.msg || "SUNO API 오류가 발생했습니다." });
       }
 
-      if (generateData.data?.task_id || generateData.task_id) {
-        const taskId = generateData.data?.task_id || generateData.task_id;
+      const taskId = generateData.data?.taskId;
+      if (!taskId) {
+        return res.status(500).json({ error: "작업 ID를 받지 못했습니다." });
+      }
 
-        let attempts = 0;
-        const maxAttempts = 60;
+      console.log("SUNO task created:", taskId);
 
-        while (attempts < maxAttempts) {
-          await new Promise((resolve) => setTimeout(resolve, 5000));
-          attempts++;
+      let attempts = 0;
+      const maxAttempts = 40;
 
-          try {
-            const statusResponse = await fetch(
-              `${sunoBaseUrl}/api/get?ids=${taskId}`,
-              {
-                headers: {
-                  "Authorization": `Bearer ${sunoApiKey}`,
-                },
-              }
-            );
+      while (attempts < maxAttempts) {
+        await new Promise((resolve) => setTimeout(resolve, 10000));
+        attempts++;
 
-            if (!statusResponse.ok) continue;
+        try {
+          const statusResponse = await fetch(
+            `${sunoBaseUrl}/api/v1/generate/record-info?taskId=${taskId}`,
+            {
+              headers: {
+                "Authorization": `Bearer ${sunoApiKey}`,
+              },
+            }
+          );
 
-            const statusData = await statusResponse.json();
-            const items = Array.isArray(statusData) ? statusData : statusData.data ? (Array.isArray(statusData.data) ? statusData.data : [statusData.data]) : [statusData];
+          if (!statusResponse.ok) {
+            console.error("SUNO poll error:", statusResponse.status);
+            continue;
+          }
 
-            const completed = items.filter(
-              (item: any) => item.status === "complete" || item.audio_url
-            );
+          const statusData = await statusResponse.json();
+          console.log(`SUNO poll #${attempts} status:`, statusData.data?.status);
 
-            if (completed.length > 0) {
-              const results = completed.map((item: any) => ({
+          if (statusData.code !== 200) continue;
+
+          const taskStatus = statusData.data?.status;
+
+          if (taskStatus === "SUCCESS") {
+            const responseData = statusData.data?.response?.data;
+            if (responseData && Array.isArray(responseData) && responseData.length > 0) {
+              const results = responseData.map((item: any) => ({
                 url: item.audio_url || "",
-                title: item.title || title,
+                title: item.title || songTitle,
                 id: item.id || "",
+                duration: item.duration || 0,
               }));
+              console.log("SUNO generation complete:", results.length, "tracks");
               return res.json({ results });
             }
-          } catch (pollError) {
-            console.error("Poll error:", pollError);
           }
-        }
 
-        return res.status(408).json({ error: "Music generation timed out" });
+          if (taskStatus === "FAILED") {
+            const errorMsg = statusData.data?.errorMessage || "음악 생성에 실패했습니다.";
+            console.error("SUNO generation failed:", errorMsg);
+            return res.status(500).json({ error: errorMsg });
+          }
+        } catch (pollError) {
+          console.error("Poll error:", pollError);
+        }
       }
 
-      const fallbackResults = [{
-        url: generateData.audio_url || generateData.url || "",
-        title: generateData.title || title,
-        id: generateData.id || "",
-      }];
-      res.json({ results: fallbackResults.filter(r => r.url) });
+      return res.status(408).json({ error: "음악 생성 시간이 초과되었습니다. 다시 시도해 주세요." });
 
     } catch (error) {
       console.error("Music generation error:", error);
-      res.status(500).json({ error: "Failed to generate music" });
+      res.status(500).json({ error: "음악 생성 중 오류가 발생했습니다." });
     }
   });
 
