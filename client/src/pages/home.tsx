@@ -3,7 +3,7 @@ import { usePageTitle } from "@/hooks/use-page-title";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Sparkles, ShoppingBag, ArrowRight, Music, Mic, Headphones, ChevronDown } from "lucide-react";
+import { Sparkles, ShoppingBag, ArrowRight, Music, Mic, Headphones, Heart, Film, GraduationCap, PartyPopper } from "lucide-react";
 
 const services = [
   {
@@ -138,6 +138,33 @@ export default function Home() {
               </Link>
             </div>
           ))}
+        </div>
+      </section>
+
+      <section className="border-t">
+        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24">
+          <div className="mb-12 text-center">
+            <h2 className="text-2xl font-bold sm:text-3xl">이런 분들이 이용하고 있어요</h2>
+            <p className="mt-3 text-muted-foreground">다양한 목적에 맞는 곡을 만들어 드립니다</p>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 max-w-5xl mx-auto">
+            {[
+              { icon: Heart, title: "프로포즈 / 기념일", desc: "사랑하는 사람에게 세상에 하나뿐인 곡을 선물하세요", color: "text-red-400" },
+              { icon: Film, title: "유튜브 / 콘텐츠", desc: "영상에 딱 맞는 오리지널 배경음악이 필요할 때", color: "text-blue-400" },
+              { icon: PartyPopper, title: "축하 / 이벤트", desc: "생일, 결혼식, 돌잔치에 특별한 축하곡을", color: "text-amber-400" },
+              { icon: GraduationCap, title: "앨범 / 데뷔", desc: "나만의 음원을 만들고 주요 플랫폼에 발매하세요", color: "text-violet-400" },
+            ].map((item, i) => (
+              <Card
+                key={item.title}
+                className="p-5 text-center overflow-visible animate-in fade-in slide-in-from-bottom-4 duration-500"
+                style={{ animationDelay: `${i * 80}ms` }}
+              >
+                <item.icon className={`mx-auto mb-3 h-8 w-8 ${item.color}`} />
+                <h3 className="font-bold text-sm">{item.title}</h3>
+                <p className="mt-1.5 text-xs text-muted-foreground leading-relaxed">{item.desc}</p>
+              </Card>
+            ))}
+          </div>
         </div>
       </section>
 

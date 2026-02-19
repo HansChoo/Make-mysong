@@ -10,7 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Sparkles, RefreshCw, Music, ArrowRight, Loader2, Check, Pencil,
   Users, MessageCircle, Headphones, FileAudio, Wand2,
-  CreditCard, Coins, X as XIcon, Gift,
+  CreditCard, Coins, X as XIcon, Gift, Heart, PartyPopper, Film, Baby, GraduationCap,
 } from "lucide-react";
 import { AudioPlayer } from "@/components/audio-player";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -27,6 +27,14 @@ const moods = [
 ];
 const suggestedKeywords = [
   "#사랑", "#이별", "#여름", "#비", "#추억", "#봄", "#꿈", "#여행", "#밤", "#바다",
+];
+
+const situationPresets = [
+  { label: "프로포즈", icon: Heart, genre: "팝 발라드", mood: "로맨틱한", keywords: "프로포즈, 사랑, 영원히 함께, 고백" },
+  { label: "축하 영상", icon: PartyPopper, genre: "K-Pop", mood: "밝은", keywords: "축하, 행복, 기쁨, 감사" },
+  { label: "유튜브 BGM", icon: Film, genre: "어쿠스틱", mood: "차분한", keywords: "일상, 배경음악, 여유, 편안함" },
+  { label: "돌잔치/백일", icon: Baby, genre: "팝 발라드", mood: "따뜻한", keywords: "아기, 축복, 사랑, 성장" },
+  { label: "졸업/응원", icon: GraduationCap, genre: "록", mood: "신나는", keywords: "꿈, 도전, 새 출발, 응원" },
 ];
 const budgets = ["50만원 미만", "50~100만원", "100~200만원", "200~500만원", "500만원 이상", "상담 후 결정"];
 const timelines = ["1주 이내", "2주 이내", "1개월 이내", "2개월 이내", "여유있게"];
@@ -377,6 +385,27 @@ export default function Make() {
 
       {step === "input" && (
         <div className="animate-in fade-in slide-in-from-bottom-4 duration-300">
+          <Card className="p-6 mb-4">
+            <h2 className="text-sm font-bold mb-3 text-muted-foreground">이런 곡이 필요하신가요?</h2>
+            <div className="flex flex-wrap gap-2">
+              {situationPresets.map((preset) => (
+                <Badge
+                  key={preset.label}
+                  variant={genre === preset.genre && mood === preset.mood ? "default" : "outline"}
+                  className="cursor-pointer text-xs py-1.5 px-3"
+                  onClick={() => {
+                    setGenre(preset.genre);
+                    setMood(preset.mood);
+                    setKeywords(preset.keywords);
+                  }}
+                  data-testid={`badge-preset-${preset.label}`}
+                >
+                  <preset.icon className="mr-1.5 h-3 w-3" />
+                  {preset.label}
+                </Badge>
+              ))}
+            </div>
+          </Card>
           <Card className="p-6">
             <h2 className="text-lg font-bold mb-4">어떤 곡을 만들고 싶으세요?</h2>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -679,18 +708,31 @@ export default function Make() {
             <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
               <Check className="h-8 w-8 text-primary" />
             </div>
-            <h2 className="text-xl font-bold">프로젝트가 생성되었습니다!</h2>
+            <h2 className="text-xl font-bold">AI 초안이 완성되었습니다!</h2>
             <p className="mt-2 text-muted-foreground">
-              AI 초안이 저장되었습니다. 담당 매니저가 1:1 채팅으로 연락드리겠습니다.
-              <br />
-              마이페이지에서 채팅을 확인하세요.
+              AI가 만든 가사와 멜로디 초안이 저장되었습니다.
             </p>
-            <div className="flex justify-center gap-3 mt-6">
-              <Button variant="outline" onClick={resetAll} data-testid="button-new-song">
-                새 곡 만들기
+            <div className="mt-5 rounded-md border bg-muted/30 p-4 text-left text-sm space-y-2">
+              <div className="flex items-start gap-3">
+                <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs font-bold">1</div>
+                <p className="text-muted-foreground">담당 매니저가 초안을 검토하고 <span className="font-medium text-foreground">1:1 채팅</span>으로 연락드립니다</p>
+              </div>
+              <div className="flex items-start gap-3">
+                <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs font-bold">2</div>
+                <p className="text-muted-foreground">채팅에서 수정 사항과 방향을 함께 조율합니다</p>
+              </div>
+              <div className="flex items-start gap-3">
+                <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs font-bold">3</div>
+                <p className="text-muted-foreground">전문 프로듀서가 완성곡을 제작해 드립니다</p>
+              </div>
+            </div>
+            <div className="flex flex-col gap-2 mt-6">
+              <Button size="lg" onClick={() => navigate("/mypage")} data-testid="button-go-mypage">
+                <MessageCircle className="mr-2 h-4 w-4" />
+                마이페이지에서 채팅 확인하기
               </Button>
-              <Button onClick={() => navigate("/mypage")} data-testid="button-go-mypage">
-                마이페이지로 이동
+              <Button variant="ghost" size="sm" onClick={resetAll} data-testid="button-new-song">
+                새 곡 만들기
               </Button>
             </div>
           </Card>
@@ -808,16 +850,29 @@ export default function Make() {
             </div>
             <h2 className="text-xl font-bold">상담 신청이 완료되었습니다!</h2>
             <p className="mt-2 text-muted-foreground">
-              담당 매니저가 곧 1:1 채팅으로 연락드리겠습니다.
-              <br />
-              마이페이지에서 채팅을 확인하세요.
+              요청하신 내용이 전달되었습니다.
             </p>
-            <div className="flex justify-center gap-3 mt-6">
-              <Button variant="outline" onClick={resetAll} data-testid="button-new-consultation">
-                다시 신청하기
+            <div className="mt-5 rounded-md border bg-muted/30 p-4 text-left text-sm space-y-2">
+              <div className="flex items-start gap-3">
+                <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs font-bold">1</div>
+                <p className="text-muted-foreground">담당 매니저가 요청 내용을 확인하고 <span className="font-medium text-foreground">1:1 채팅</span>으로 연락드립니다</p>
+              </div>
+              <div className="flex items-start gap-3">
+                <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs font-bold">2</div>
+                <p className="text-muted-foreground">채팅에서 원하는 곡의 방향과 예산을 상의합니다</p>
+              </div>
+              <div className="flex items-start gap-3">
+                <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs font-bold">3</div>
+                <p className="text-muted-foreground">전문 프로듀서가 맞춤곡을 제작해 드립니다</p>
+              </div>
+            </div>
+            <div className="flex flex-col gap-2 mt-6">
+              <Button size="lg" onClick={() => navigate("/mypage")} data-testid="button-go-mypage-direct">
+                <MessageCircle className="mr-2 h-4 w-4" />
+                마이페이지에서 채팅 확인하기
               </Button>
-              <Button onClick={() => navigate("/mypage")} data-testid="button-go-mypage-direct">
-                마이페이지로 이동
+              <Button variant="ghost" size="sm" onClick={resetAll} data-testid="button-new-consultation">
+                다시 신청하기
               </Button>
             </div>
           </Card>

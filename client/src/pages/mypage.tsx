@@ -7,7 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import {
   FolderOpen, Heart, Music, Clock, Sparkles, Users, ShoppingBag,
-  MessageCircle, Send, ArrowLeft, X as XIcon,
+  MessageCircle, Send, ArrowLeft, X as XIcon, LogIn,
 } from "lucide-react";
 import { AudioPlayer } from "@/components/audio-player";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -162,17 +162,66 @@ function ChatRoom({ project, onBack }: { project: Project; onBack: () => void })
 }
 
 export default function MyPage() {
-  const { userId } = useAuth();
+  const { userId, user, signInWithGoogle } = useAuth();
   usePageTitle("마이페이지 | Make my Song");
   const [activeChat, setActiveChat] = useState<Project | null>(null);
 
   const { data: projects = [], isLoading: projectsLoading } = useQuery<Project[]>({
     queryKey: ["/api/projects", `?userId=${userId}`],
+    enabled: !!user,
   });
 
   const { data: wishlistSongs = [], isLoading: wishlistLoading } = useQuery<Song[]>({
     queryKey: ["/api/wishlist/songs", `?userId=${userId}`],
+    enabled: !!user,
   });
+
+  if (!user) {
+    return (
+      <div className="mx-auto max-w-md px-4 py-20 text-center">
+        <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-primary/10">
+          <Music className="h-10 w-10 text-primary" />
+        </div>
+        <h1 className="text-2xl font-bold" data-testid="text-mypage-login-title">마이페이지</h1>
+        <p className="mt-3 text-muted-foreground">
+          로그인하면 내 프로젝트 채팅과 위시리스트를 관리할 수 있습니다.
+        </p>
+        <Button size="lg" className="mt-6" onClick={signInWithGoogle} data-testid="button-mypage-login">
+          <LogIn className="mr-2 h-4 w-4" />
+          Google로 로그인
+        </Button>
+        <div className="mt-8 grid gap-3 text-left">
+          <div className="rounded-md border bg-muted/30 p-4">
+            <div className="flex items-center gap-3">
+              <MessageCircle className="h-5 w-5 text-primary shrink-0" />
+              <div>
+                <p className="text-sm font-medium">1:1 전담 채팅</p>
+                <p className="text-xs text-muted-foreground">담당 매니저와 실시간으로 소통하세요</p>
+              </div>
+            </div>
+          </div>
+          <div className="rounded-md border bg-muted/30 p-4">
+            <div className="flex items-center gap-3">
+              <Sparkles className="h-5 w-5 text-primary shrink-0" />
+              <div>
+                <p className="text-sm font-medium">AI 곡 생성 내역</p>
+                <p className="text-xs text-muted-foreground">생성한 가사와 멜로디를 다시 확인하세요</p>
+              </div>
+            </div>
+          </div>
+          <div className="rounded-md border bg-muted/30 p-4">
+            <div className="flex items-center gap-3">
+              <Heart className="h-5 w-5 text-primary shrink-0" />
+              <div>
+                <p className="text-sm font-medium">위시리스트</p>
+                <p className="text-xs text-muted-foreground">관심 있는 기성곡을 모아보세요</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const openProjects = projects.filter((p) => p.chatStatus !== "closed");
   const closedProjects = projects.filter((p) => p.chatStatus === "closed");

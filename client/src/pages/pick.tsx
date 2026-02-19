@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ShoppingBag, Search, Heart, MessageCircle, Loader2, Music } from "lucide-react";
+import { ShoppingBag, Search, Heart, MessageCircle, Loader2, Music, LogIn } from "lucide-react";
 import { AudioPlayer } from "@/components/audio-player";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -19,7 +19,8 @@ const genreFilters = ["전체", "팝 발라드", "K-Pop", "R&B", "힙합", "록"
 const moodFilters = ["전체", "슬픈", "밝은", "서정적인", "신나는", "따뜻한", "차분한", "로맨틱한", "몽환적인", "강렬한"];
 
 export default function Pick() {
-  const { userId } = useAuth();
+  const { userId, user, signInWithGoogle } = useAuth();
+  const [showLoginModal, setShowLoginModal] = useState(false);
   const [search, setSearch] = useState("");
   const [genreFilter, setGenreFilter] = useState("전체");
   const [moodFilter, setMoodFilter] = useState("전체");
@@ -197,11 +198,18 @@ export default function Pick() {
                   </h3>
                   <p className="text-sm text-muted-foreground truncate">{song.artist}</p>
 
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    <Badge variant="outline" className="text-xs">{song.genre}</Badge>
-                    <Badge variant="outline" className="text-xs">{song.mood}</Badge>
-                    {song.bpm && (
-                      <Badge variant="outline" className="text-xs">{song.bpm} BPM</Badge>
+                  <div className="mt-2 flex items-center justify-between gap-2 flex-wrap">
+                    <div className="flex flex-wrap gap-1.5">
+                      <Badge variant="outline" className="text-xs">{song.genre}</Badge>
+                      <Badge variant="outline" className="text-xs">{song.mood}</Badge>
+                      {song.bpm && (
+                        <Badge variant="outline" className="text-xs">{song.bpm} BPM</Badge>
+                      )}
+                    </div>
+                    {song.price && (
+                      <span className="text-sm font-bold text-primary" data-testid={`text-price-${song.id}`}>
+                        {song.price}
+                      </span>
                     )}
                   </div>
 
@@ -223,6 +231,7 @@ export default function Pick() {
                           size="sm"
                           onClick={(e) => {
                             e.stopPropagation();
+                            if (!user) { setShowLoginModal(true); return; }
                             inquiryMutation.mutate(song);
                           }}
                           disabled={inquiryMutation.isPending}
@@ -242,6 +251,39 @@ export default function Pick() {
               </Card>
             </div>
           ))}
+        </div>
+      )}
+
+      {showLoginModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <Card className="mx-4 w-full max-w-sm p-6 text-center animate-in zoom-in-95 duration-200">
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-primary/10">
+              <Music className="h-7 w-7 text-primary" />
+            </div>
+            <h2 className="text-lg font-bold">로그인이 필요합니다</h2>
+            <p className="mt-2 text-sm text-muted-foreground">
+              구매 문의를 위해 먼저 로그인해 주세요.
+            </p>
+            <div className="mt-6 flex flex-col gap-2">
+              <Button
+                onClick={async () => {
+                  await signInWithGoogle();
+                  setShowLoginModal(false);
+                }}
+                data-testid="button-pick-login-google"
+              >
+                <LogIn className="mr-1.5 h-3.5 w-3.5" />
+                Google로 로그인
+              </Button>
+              <Button
+                variant="ghost"
+                onClick={() => setShowLoginModal(false)}
+                data-testid="button-pick-login-close"
+              >
+                닫기
+              </Button>
+            </div>
+          </Card>
         </div>
       )}
     </div>
