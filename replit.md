@@ -55,7 +55,18 @@ Korean-language music production platform with three services:
 - CSS animations (no framer-motion)
 - Responsive design with mobile menu
 
+## SUNO API Integration Details
+- Provider: sunoapi.org (api.sunoapi.org)
+- Endpoint: POST `/api/v1/generate` to create task
+- Polling: GET `/api/v1/generate/record-info?taskId=` every 10s, max 40 attempts
+- Status progression: PENDING → TEXT_SUCCESS → FIRST_SUCCESS → SUCCESS
+- Response path: `statusData.data.response.sunoData[]` (array)
+- Audio URL field: `audioUrl` (camelCase, NOT `audio_url`)
+- Returns 2 tracks per generation with: audioUrl, title, id, duration, imageUrl
+- Required params: prompt, title, style, model ("V4"), customMode, instrumental, callBackUrl
+
 ## Recent Changes
 - 2026-02-19: Initial build complete with all 5 pages
 - Removed framer-motion due to React compatibility issues, replaced with CSS animations
 - Database seeded with 6 Korean sample songs
+- Fixed SUNO API: corrected field name from audio_url to audioUrl, response path to response.sunoData
