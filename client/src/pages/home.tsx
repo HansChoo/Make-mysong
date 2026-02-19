@@ -104,10 +104,10 @@ export default function Home() {
             </div>
 
             <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl animate-in fade-in slide-in-from-bottom-4 duration-700" style={{ animationDelay: "150ms" }}>
-              당신의 이야기를
+              누구나 만들고, 누구나 발매하는
               <br />
               <span className="bg-gradient-to-r from-primary via-purple-400 to-violet-400 bg-clip-text text-transparent">
-                음악으로 만들어 드립니다
+                나만의 음악
               </span>
             </h1>
 
