@@ -1,8 +1,9 @@
-import type { Express } from "express";
+import type { Express, Request, Response, NextFunction } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { GoogleGenAI } from "@google/genai";
 import { insertProjectSchema, insertSongSchema } from "@shared/schema";
+import crypto from "crypto";
 
 const ai = new GoogleGenAI({
   apiKey: process.env.AI_INTEGRATIONS_GEMINI_API_KEY,
@@ -399,6 +400,167 @@ export async function registerRoutes(
     const updated = await storage.updateProject(Number(req.params.id), { chatStatus });
     if (!updated) return res.status(404).json({ error: "Not found" });
     res.json(updated);
+  });
+
+  // ── Admin Auth ────────────────────────────────────────────────
+  const adminTokens = new Map<string, number>();
+  const loginAttempts = new Map<string, { count: number; lastAttempt: number }>();
+  const MAX_LOGIN_ATTEMPTS = 5;
+  const LOCKOUT_MS = 15 * 60 * 1000;
+  const TOKEN_EXPIRY_MS = 24 * 60 * 60 * 1000;
+
+  function cleanExpiredTokens() {
+    const now = Date.now();
+    for (const [token, expiry] of adminTokens) {
+      if (now > expiry) adminTokens.delete(token);
+    }
+  }
+
+  function requireAdmin(req: Request, res: Response, next: NextFunction) {
+    cleanExpiredTokens();
+    const token = req.cookies?.admin_token;
+    if (!token || !adminTokens.has(token)) {
+      return res.status(401).json({ error: "Unauthorized" });
+    }
+    next();
+  }
+
+  app.post("/api/admin/login", (req, res) => {
+    const ip = req.ip || req.socket.remoteAddress || "unknown";
+    const attempt = loginAttempts.get(ip);
+    if (attempt && attempt.count >= MAX_LOGIN_ATTEMPTS && Date.now() - attempt.lastAttempt < LOCKOUT_MS) {
+      return res.status(429).json({ error: "Too many attempts. Try again later." });
+    }
+
+    const { password } = req.body;
+    const adminPassword = process.env.ADMIN_PASSWORD;
+    if (!adminPassword || password !== adminPassword) {
+      const current = loginAttempts.get(ip) || { count: 0, lastAttempt: 0 };
+      loginAttempts.set(ip, { count: current.count + 1, lastAttempt: Date.now() });
+      return res.status(401).json({ error: "Invalid password" });
+    }
+
+    loginAttempts.delete(ip);
+    cleanExpiredTokens();
+    const token = crypto.randomBytes(32).toString("hex");
+    adminTokens.set(token, Date.now() + TOKEN_EXPIRY_MS);
+    const isProd = process.env.NODE_ENV === "production";
+    res.cookie("admin_token", token, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: isProd,
+      maxAge: TOKEN_EXPIRY_MS,
+      path: "/",
+    });
+    res.json({ success: true });
+  });
+
+  app.post("/api/admin/logout", (req, res) => {
+    const token = req.cookies?.admin_token;
+    if (token) adminTokens.delete(token);
+    res.clearCookie("admin_token", { path: "/" });
+    res.json({ success: true });
+  });
+
+  app.get("/api/admin/me", (req, res) => {
+    cleanExpiredTokens();
+    const token = req.cookies?.admin_token;
+    if (!token || !adminTokens.has(token)) {
+      return res.status(401).json({ error: "Not authenticated" });
+    }
+    res.json({ authenticated: true });
+  });
+
+  // ── Admin: Dashboard ──────────────────────────────────────────
+  app.get("/api/admin/dashboard", requireAdmin, async (_req, res) => {
+    const stats = await storage.getDashboardStats();
+    const recentProjects = (await storage.getAllProjects()).slice(0, 10);
+    const recentTransactions = (await storage.getAllCreditTransactions()).slice(0, 10);
+    res.json({ stats, recentProjects, recentTransactions });
+  });
+
+  // ── Admin: Projects ───────────────────────────────────────────
+  app.get("/api/admin/projects", requireAdmin, async (_req, res) => {
+    const all = await storage.getAllProjects();
+    res.json(all);
+  });
+
+  app.patch("/api/admin/projects/:id", requireAdmin, async (req, res) => {
+    const updated = await storage.updateProject(Number(req.params.id), req.body);
+    if (!updated) return res.status(404).json({ error: "Not found" });
+    res.json(updated);
+  });
+
+  app.patch("/api/admin/projects/:id/chat-status", requireAdmin, async (req, res) => {
+    const { chatStatus } = req.body;
+    if (!chatStatus || !["open", "closed"].includes(chatStatus)) {
+      return res.status(400).json({ error: "chatStatus must be 'open' or 'closed'" });
+    }
+    const updated = await storage.updateProject(Number(req.params.id), { chatStatus });
+    if (!updated) return res.status(404).json({ error: "Not found" });
+    res.json(updated);
+  });
+
+  // ── Admin: Chat ───────────────────────────────────────────────
+  app.get("/api/admin/chat/:projectId", requireAdmin, async (req, res) => {
+    const messages = await storage.getChatMessages(Number(req.params.projectId));
+    res.json(messages);
+  });
+
+  app.post("/api/admin/chat/:projectId", requireAdmin, async (req, res) => {
+    const { content } = req.body;
+    if (!content) return res.status(400).json({ error: "content required" });
+    const msg = await storage.createChatMessage({
+      projectId: Number(req.params.projectId),
+      sender: "admin",
+      content,
+    });
+    res.status(201).json(msg);
+  });
+
+  // ── Admin: Songs ──────────────────────────────────────────────
+  app.get("/api/admin/songs", requireAdmin, async (_req, res) => {
+    const all = await storage.getSongs();
+    res.json(all);
+  });
+
+  app.post("/api/admin/songs", requireAdmin, async (req, res) => {
+    try {
+      const parsed = insertSongSchema.parse(req.body);
+      const song = await storage.createSong(parsed);
+      res.status(201).json(song);
+    } catch (error) {
+      res.status(400).json({ error: "Invalid song data" });
+    }
+  });
+
+  app.patch("/api/admin/songs/:id", requireAdmin, async (req, res) => {
+    const updated = await storage.updateSong(Number(req.params.id), req.body);
+    if (!updated) return res.status(404).json({ error: "Not found" });
+    res.json(updated);
+  });
+
+  app.delete("/api/admin/songs/:id", requireAdmin, async (req, res) => {
+    await storage.deleteSong(Number(req.params.id));
+    res.status(204).send();
+  });
+
+  // ── Admin: Credits ────────────────────────────────────────────
+  app.get("/api/admin/credits", requireAdmin, async (_req, res) => {
+    const all = await storage.getAllCredits();
+    res.json(all);
+  });
+
+  app.post("/api/admin/credits/adjust", requireAdmin, async (req, res) => {
+    const { userId, amount, description } = req.body;
+    if (!userId || amount === undefined) return res.status(400).json({ error: "userId and amount required" });
+    const updated = await storage.adjustCredits(userId, amount, description || `관리자 조정: ${amount > 0 ? "+" : ""}${amount}`);
+    res.json(updated);
+  });
+
+  app.get("/api/admin/transactions", requireAdmin, async (_req, res) => {
+    const all = await storage.getAllCreditTransactions();
+    res.json(all);
   });
 
   return httpServer;

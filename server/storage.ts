@@ -1,4 +1,4 @@
-import { eq, desc, and, gte } from "drizzle-orm";
+import { eq, desc, and, gte, count, sql } from "drizzle-orm";
 import { db } from "./db";
 import {
   users, projects, songs, chatMessages, wishlist, credits, creditTransactions,
@@ -40,6 +40,15 @@ export interface IStorage {
   getTodayUsageCount(userId: string): Promise<number>;
   createCreditTransaction(tx: InsertCreditTransaction): Promise<CreditTransaction>;
   getCreditTransactions(userId: string): Promise<CreditTransaction[]>;
+
+  // Admin methods
+  getAllProjects(): Promise<Project[]>;
+  updateSong(id: number, updates: Partial<InsertSong>): Promise<Song | undefined>;
+  deleteSong(id: number): Promise<void>;
+  getAllCredits(): Promise<Credits[]>;
+  adjustCredits(userId: string, amount: number, description: string): Promise<Credits>;
+  getDashboardStats(): Promise<{ totalProjects: number; activeChats: number; totalSongs: number; totalCredits: number }>;
+  getAllCreditTransactions(): Promise<CreditTransaction[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -185,6 +194,59 @@ export class DatabaseStorage implements IStorage {
       .from(creditTransactions)
       .where(eq(creditTransactions.userId, userId))
       .orderBy(desc(creditTransactions.createdAt));
+  }
+
+  async getAllProjects(): Promise<Project[]> {
+    return db.select().from(projects).orderBy(desc(projects.createdAt));
+  }
+
+  async updateSong(id: number, updates: Partial<InsertSong>): Promise<Song | undefined> {
+    const [updated] = await db.update(songs).set(updates).where(eq(songs.id, id)).returning();
+    return updated;
+  }
+
+  async deleteSong(id: number): Promise<void> {
+    await db.delete(wishlist).where(eq(wishlist.songId, id));
+    await db.delete(songs).where(eq(songs.id, id));
+  }
+
+  async getAllCredits(): Promise<Credits[]> {
+    return db.select().from(credits).orderBy(desc(credits.balance));
+  }
+
+  async adjustCredits(userId: string, amount: number, description: string): Promise<Credits> {
+    const current = await this.getOrCreateCredits(userId);
+    const newBalance = Math.max(0, current.balance + amount);
+    const [updated] = await db
+      .update(credits)
+      .set({ balance: newBalance })
+      .where(eq(credits.userId, userId))
+      .returning();
+    await this.createCreditTransaction({
+      userId,
+      type: amount > 0 ? "admin_add" : "admin_deduct",
+      amount,
+      description,
+    });
+    return updated;
+  }
+
+  async getDashboardStats(): Promise<{ totalProjects: number; activeChats: number; totalSongs: number; totalCredits: number }> {
+    const [projectCount] = await db.select({ value: count() }).from(projects);
+    const [activeChatCount] = await db.select({ value: count() }).from(projects).where(eq(projects.chatStatus, "open"));
+    const [songCount] = await db.select({ value: count() }).from(songs);
+    const allCredits = await db.select().from(credits);
+    const totalCredits = allCredits.reduce((sum, c) => sum + c.balance, 0);
+    return {
+      totalProjects: projectCount.value,
+      activeChats: activeChatCount.value,
+      totalSongs: songCount.value,
+      totalCredits,
+    };
+  }
+
+  async getAllCreditTransactions(): Promise<CreditTransaction[]> {
+    return db.select().from(creditTransactions).orderBy(desc(creditTransactions.createdAt)).limit(200);
   }
 }
 
