@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -17,15 +17,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation } from "wouter";
-
-function getDeviceId(): string {
-  let id = localStorage.getItem("mms_device_id");
-  if (!id) {
-    id = crypto.randomUUID();
-    localStorage.setItem("mms_device_id", id);
-  }
-  return id;
-}
+import { useAuth } from "@/hooks/use-auth";
 
 const genres = [
   "팝 발라드", "K-Pop", "R&B", "힙합", "록", "EDM", "어쿠스틱", "재즈", "클래식", "인디",
@@ -55,7 +47,7 @@ const generationStages = [
 ];
 
 export default function Make() {
-  const deviceId = getDeviceId();
+  const { userId } = useAuth();
   const [flow, setFlow] = useState<"ai" | "direct" | null>(null);
   const [genre, setGenre] = useState("");
   const [mood, setMood] = useState("");
@@ -86,26 +78,26 @@ export default function Make() {
     todayUsage: number;
     freeRemaining: number;
   }>({
-    queryKey: ["/api/credits", deviceId],
+    queryKey: ["/api/credits", userId],
   });
 
   const useCreditMutation = useMutation({
     mutationFn: async () => {
-      const res = await apiRequest("POST", "/api/credits/use", { userId: deviceId });
+      const res = await apiRequest("POST", "/api/credits/use", { userId: userId });
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/credits", deviceId] });
+      queryClient.invalidateQueries({ queryKey: ["/api/credits", userId] });
     },
   });
 
   const purchaseMutation = useMutation({
     mutationFn: async (packageId: string) => {
-      const res = await apiRequest("POST", "/api/credits/purchase", { userId: deviceId, packageId });
+      const res = await apiRequest("POST", "/api/credits/purchase", { userId: userId, packageId });
       return res.json();
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/credits", deviceId] });
+      queryClient.invalidateQueries({ queryKey: ["/api/credits", userId] });
       toast({
         title: "결제 완료!",
         description: `${data.label}이 충전되었습니다. (${data.purchased} 크레딧)`,
@@ -115,7 +107,7 @@ export default function Make() {
   });
 
   const handleAIGenerate = async () => {
-    const checkRes = await apiRequest("POST", "/api/credits/check", { userId: deviceId });
+    const checkRes = await apiRequest("POST", "/api/credits/check", { userId: userId });
     const checkData = await checkRes.json();
     if (!checkData.canGenerate) {
       setShowCreditModal(true);

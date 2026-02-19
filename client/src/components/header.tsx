@@ -1,7 +1,9 @@
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
-import { Music, Menu, X, Sun, Moon } from "lucide-react";
+import { Music, Menu, X, Sun, Moon, LogIn, LogOut } from "lucide-react";
 import { useTheme } from "@/components/theme-provider";
+import { useAuth } from "@/hooks/use-auth";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useState } from "react";
 
 const navItems = [
@@ -13,6 +15,7 @@ const navItems = [
 export function Header() {
   const [location] = useLocation();
   const { theme, toggleTheme } = useTheme();
+  const { user, loading, signInWithGoogle, signOut } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
@@ -43,6 +46,39 @@ export function Header() {
         </nav>
 
         <div className="flex items-center gap-2">
+          {!loading && (
+            user ? (
+              <div className="flex items-center gap-2">
+                <Avatar className="h-8 w-8">
+                  <AvatarImage src={user.photoURL || undefined} alt={user.displayName || ""} />
+                  <AvatarFallback className="text-xs">
+                    {(user.displayName || user.email || "U").charAt(0).toUpperCase()}
+                  </AvatarFallback>
+                </Avatar>
+                <span className="hidden text-sm font-medium sm:inline" data-testid="text-user-name">
+                  {user.displayName || user.email}
+                </span>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  onClick={signOut}
+                  data-testid="button-sign-out"
+                >
+                  <LogOut className="h-4 w-4" />
+                </Button>
+              </div>
+            ) : (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={signInWithGoogle}
+                data-testid="button-sign-in"
+              >
+                <LogIn className="mr-1.5 h-3.5 w-3.5" />
+                로그인
+              </Button>
+            )
+          )}
           <Button
             size="icon"
             variant="ghost"
