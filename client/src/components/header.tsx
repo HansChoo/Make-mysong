@@ -5,7 +5,6 @@ import { useTheme } from "@/components/theme-provider";
 import { useState } from "react";
 
 const navItems = [
-  { label: "Make my song (AI)", href: "/make-ai" },
   { label: "Make my song", href: "/make" },
   { label: "Pick my song", href: "/pick" },
   { label: "My Page", href: "/mypage" },

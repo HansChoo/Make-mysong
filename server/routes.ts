@@ -32,9 +32,14 @@ export async function registerRoutes(
 - 분위기: ${mood}
 - 키워드/소재: ${keywords}
 
-각 버전은 1절과 후렴구(코러스)를 포함해야 합니다.
-[Verse 1], [Chorus] 등의 구조 태그를 사용해 주세요.
+각 버전은 1절 구조로 작성해 주세요:
+- [Verse 1] (1절)
+- [Pre-Chorus] (프리코러스 / 도입부)
+- [Chorus] (후렴구)
+
+각 섹션은 2~4줄로 작성합니다.
 감성적이고 자연스러운 한국어 가사를 작성해 주세요.
+가사는 듣는 사람의 마음을 움직일 수 있도록 감정이 잘 전달되어야 합니다.
 
 응답 형식: JSON 배열로 3개의 가사 문자열을 반환해 주세요.
 예: ["가사1", "가사2", "가사3"]
@@ -290,6 +295,16 @@ export async function registerRoutes(
       content,
     });
     res.status(201).json(msg);
+  });
+
+  app.patch("/api/projects/:id/chat-status", async (req, res) => {
+    const { chatStatus } = req.body;
+    if (!chatStatus || !["open", "closed"].includes(chatStatus)) {
+      return res.status(400).json({ error: "chatStatus must be 'open' or 'closed'" });
+    }
+    const updated = await storage.updateProject(Number(req.params.id), { chatStatus });
+    if (!updated) return res.status(404).json({ error: "Not found" });
+    res.json(updated);
   });
 
   return httpServer;

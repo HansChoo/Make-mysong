@@ -3,30 +3,19 @@ import { usePageTitle } from "@/hooks/use-page-title";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Sparkles, Users, ShoppingBag, ArrowRight, Music, Mic, Headphones } from "lucide-react";
+import { Sparkles, ShoppingBag, ArrowRight, Music, Mic, Headphones } from "lucide-react";
 
 const services = [
   {
-    title: "Make my song (AI)",
-    subtitle: "AI와 함께 나만의 곡 만들기",
+    title: "Make my song",
+    subtitle: "나만의 곡 만들기",
     description:
-      "키워드와 분위기를 입력하면 AI가 가사와 멜로디를 생성합니다. 전문가와 함께 완성도를 높여보세요.",
-    href: "/make-ai",
+      "AI가 가사와 멜로디 초안을 생성하고, 전문 프로듀서와 함께 완성합니다. AI 없이 바로 전문가와 시작할 수도 있습니다.",
+    href: "/make",
     icon: Sparkles,
     gradient: "from-violet-500/20 to-purple-600/20",
     iconColor: "text-violet-400",
-    badge: "AI Powered",
-  },
-  {
-    title: "Make my song",
-    subtitle: "전문가 맞춤 제작",
-    description:
-      "1:1 상담을 통해 나만의 스토리를 담은 특별한 곡을 제작합니다. 작곡부터 발매까지 전 과정을 지원합니다.",
-    href: "/make",
-    icon: Users,
-    gradient: "from-blue-500/20 to-cyan-500/20",
-    iconColor: "text-blue-400",
-    badge: "Premium",
+    badge: "AI + Pro",
   },
   {
     title: "Pick my song",
@@ -80,10 +69,10 @@ export default function Home() {
             </p>
 
             <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
-              <Link href="/make-ai">
-                <Button size="lg" data-testid="button-hero-ai">
+              <Link href="/make">
+                <Button size="lg" data-testid="button-hero-make">
                   <Sparkles className="mr-2 h-4 w-4" />
-                  AI로 곡 만들기
+                  곡 만들기
                 </Button>
               </Link>
               <Link href="/pick">
@@ -112,13 +101,13 @@ export default function Home() {
 
       <section className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 sm:py-24">
         <div className="mb-12 text-center">
-          <h2 className="text-2xl font-bold sm:text-3xl">3가지 서비스로 음악을 만나보세요</h2>
+          <h2 className="text-2xl font-bold sm:text-3xl">두 가지 방법으로 음악을 만나보세요</h2>
           <p className="mt-3 text-muted-foreground">
             당신의 목적에 맞는 서비스를 선택하세요
           </p>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-3">
+        <div className="grid gap-6 md:grid-cols-2 max-w-4xl mx-auto">
           {services.map((svc, i) => (
             <div
               key={svc.title}
@@ -144,7 +133,7 @@ export default function Home() {
                     {svc.description}
                   </p>
                   <div className="mt-4 flex items-center gap-1 text-sm font-medium text-primary">
-                    자세히 보기
+                    시작하기
                     <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
                   </div>
                 </Card>
@@ -164,14 +153,14 @@ export default function Home() {
               {
                 step: "01",
                 icon: Sparkles,
-                title: "아이디어 입력",
-                desc: "원하는 장르, 분위기, 키워드를 입력하거나 전문가에게 상담을 신청하세요.",
+                title: "방법 선택",
+                desc: "AI로 초안을 먼저 만들거나, 바로 전문 프로듀서에게 상담을 신청하세요.",
               },
               {
                 step: "02",
                 icon: Mic,
-                title: "제작 & 협업",
-                desc: "AI가 초안을 생성하고, 전문 작곡가가 완성도를 높입니다. 실시간 채팅으로 소통하세요.",
+                title: "1:1 채팅 & 협업",
+                desc: "담당 매니저와 1:1 채팅으로 소통하며 곡을 함께 완성해 나갑니다.",
               },
               {
                 step: "03",

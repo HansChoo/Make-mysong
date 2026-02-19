@@ -10,6 +10,7 @@ import { AudioPlayer } from "@/components/audio-player";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { useLocation } from "wouter";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Song } from "@shared/schema";
 
@@ -47,6 +48,8 @@ export default function Pick() {
     },
   });
 
+  const [, navigate] = useLocation();
+
   const inquiryMutation = useMutation({
     mutationFn: async (song: Song) => {
       const res = await apiRequest("POST", "/api/projects", {
@@ -56,11 +59,14 @@ export default function Pick() {
         mood: song.mood,
         notes: `곡 ID: ${song.id}\n곡명: ${song.title}\n아티스트: ${song.artist}`,
         status: "inquiry",
+        chatStatus: "open",
       });
       return res.json();
     },
     onSuccess: () => {
-      toast({ title: "구매 문의가 접수되었습니다!", description: "담당자가 곧 연락드리겠습니다." });
+      queryClient.invalidateQueries({ queryKey: ["/api/projects"] });
+      toast({ title: "구매 문의가 접수되었습니다!", description: "마이페이지 채팅에서 확인하세요." });
+      navigate("/mypage");
     },
   });
 

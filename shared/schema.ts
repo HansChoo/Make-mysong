@@ -22,6 +22,7 @@ export const projects = pgTable("projects", {
   title: text("title").notNull(),
   serviceType: text("service_type").notNull(),
   status: text("status").notNull().default("pending"),
+  chatStatus: text("chat_status").notNull().default("open"),
   genre: text("genre"),
   mood: text("mood"),
   keywords: text("keywords"),
@@ -65,7 +66,7 @@ export type Song = typeof songs.$inferSelect;
 
 export const chatMessages = pgTable("chat_messages", {
   id: serial("id").primaryKey(),
-  projectId: integer("project_id"),
+  projectId: integer("project_id").notNull(),
   sender: text("sender").notNull(),
   content: text("content").notNull(),
   createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`).notNull(),

@@ -6,7 +6,6 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Header } from "@/components/header";
 import Home from "@/pages/home";
-import MakeAI from "@/pages/make-ai";
 import Make from "@/pages/make";
 import Pick from "@/pages/pick";
 import MyPage from "@/pages/mypage";
@@ -16,7 +15,6 @@ function Router() {
   return (
     <Switch>
       <Route path="/" component={Home} />
-      <Route path="/make-ai" component={MakeAI} />
       <Route path="/make" component={Make} />
       <Route path="/pick" component={Pick} />
       <Route path="/mypage" component={MyPage} />
