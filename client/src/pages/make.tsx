@@ -47,8 +47,9 @@ const generationStages = [
 ];
 
 export default function Make() {
-  const { userId } = useAuth();
+  const { userId, user, signInWithGoogle } = useAuth();
   const [flow, setFlow] = useState<"ai" | "direct" | null>(null);
+  const [showLoginModal, setShowLoginModal] = useState(false);
   const [genre, setGenre] = useState("");
   const [mood, setMood] = useState("");
   const [keywords, setKeywords] = useState("");
@@ -107,6 +108,10 @@ export default function Make() {
   });
 
   const handleAIGenerate = async () => {
+    if (!user) {
+      setShowLoginModal(true);
+      return;
+    }
     const checkRes = await apiRequest("POST", "/api/credits/check", { userId: userId });
     const checkData = await checkRes.json();
     if (!checkData.canGenerate) {
@@ -777,7 +782,10 @@ export default function Make() {
                 className="flex-1"
                 size="lg"
                 disabled={directMutation.isPending}
-                onClick={() => directMutation.mutate()}
+                onClick={() => {
+                  if (!user) { setShowLoginModal(true); return; }
+                  directMutation.mutate();
+                }}
                 data-testid="button-submit-consultation"
               >
                 {directMutation.isPending ? (
@@ -898,6 +906,38 @@ export default function Make() {
             <p className="mt-4 text-xs text-muted-foreground text-center">
               테스트 모드: 결제 버튼을 누르면 자동으로 충전됩니다
             </p>
+          </Card>
+        </div>
+      )}
+
+      {showLoginModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <Card className="mx-4 w-full max-w-sm p-6 text-center animate-in zoom-in-95 duration-200">
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-primary/10">
+              <Music className="h-7 w-7 text-primary" />
+            </div>
+            <h2 className="text-lg font-bold">로그인이 필요합니다</h2>
+            <p className="mt-2 text-sm text-muted-foreground">
+              곡 만들기 서비스를 이용하려면 먼저 로그인해 주세요.
+            </p>
+            <div className="mt-6 flex flex-col gap-2">
+              <Button
+                onClick={async () => {
+                  await signInWithGoogle();
+                  setShowLoginModal(false);
+                }}
+                data-testid="button-login-modal-google"
+              >
+                Google로 로그인
+              </Button>
+              <Button
+                variant="ghost"
+                onClick={() => setShowLoginModal(false)}
+                data-testid="button-login-modal-close"
+              >
+                닫기
+              </Button>
+            </div>
           </Card>
         </div>
       )}

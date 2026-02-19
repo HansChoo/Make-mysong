@@ -157,8 +157,10 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getTodayUsageCount(userId: string): Promise<number> {
-    const todayStart = new Date();
-    todayStart.setHours(0, 0, 0, 0);
+    const now = new Date();
+    const kstOffset = 9 * 60 * 60 * 1000;
+    const kstNow = new Date(now.getTime() + kstOffset);
+    const todayStart = new Date(Date.UTC(kstNow.getUTCFullYear(), kstNow.getUTCMonth(), kstNow.getUTCDate()) - kstOffset);
     const rows = await db
       .select()
       .from(creditTransactions)
